@@ -1790,6 +1790,7 @@ self.onmessage = async (event) => {
 (() => {
   const $ = (id) => document.getElementById(id);
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const SUBTITLE_STORAGE_KEY = "coachella-poster.subtitle.v1";
 
   const EMPTY_HTML = `
     <div class="empty-state" id="emptyState">
@@ -1833,6 +1834,26 @@ self.onmessage = async (event) => {
     resultMeta: $("resultMeta"),
     loadSampleBtn: $("loadSampleBtn"),
   };
+
+  function loadSavedSubtitle() {
+    try {
+      return window.localStorage.getItem(SUBTITLE_STORAGE_KEY) || "";
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function saveSubtitle(value) {
+    try {
+      if (value) {
+        window.localStorage.setItem(SUBTITLE_STORAGE_KEY, value);
+      } else {
+        window.localStorage.removeItem(SUBTITLE_STORAGE_KEY);
+      }
+    } catch (_) {
+      /* localStorage can be unavailable (private mode, blocked file:// storage) */
+    }
+  }
 
   function titleCaseDay(weekday) {
     return weekday.charAt(0) + weekday.slice(1).toLowerCase();
@@ -2159,6 +2180,7 @@ self.onmessage = async (event) => {
 
     state.busy = true;
     updateRenderButton();
+    saveSubtitle(els.subtitle.value);
 
     const options = readOptions();
     const count = days.length;
@@ -2280,6 +2302,7 @@ self.onmessage = async (event) => {
     els.loadSampleBtn.addEventListener("click", () => {
       loadScheduleText($("sample-json").textContent, "Bundled 2027 predictions");
     });
+    els.subtitle.addEventListener("input", () => saveSubtitle(els.subtitle.value));
     [els.subtitle, els.footer].forEach((input) => {
       input.addEventListener("keydown", (event) => {
         if (event.key === "Enter" && !els.renderBtn.disabled) {
@@ -2293,6 +2316,9 @@ self.onmessage = async (event) => {
   async function init() {
     setupEvents();
     clearResults();
+
+    const savedSubtitle = loadSavedSubtitle();
+    if (savedSubtitle) els.subtitle.value = savedSubtitle;
 
     try {
       setStatus("Loading Rust renderer…", "busy");
